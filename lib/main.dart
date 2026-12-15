@@ -8,6 +8,7 @@ import 'pages/modul1_andika/splash_page.dart';
 import 'pages/modul2_adisty/edukasi_page.dart';
 import 'pages/modul2_adisty/petani_dashboard_page.dart';
 import 'pages/modul3_bagas/cuaca_page.dart';
+import 'pages/modul3_bagas/profil_page.dart';
 import 'services/auth_service.dart';
 
 void main() {
@@ -88,7 +89,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
     );
   }
 
-  Widget _buildAkunTab() {
+Widget _buildAkunTab() {
     if (_currentUser == null) {
       return LoginPage(onLoginSuccess: _handleLoginSuccess);
     }
@@ -98,10 +99,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         onLogout: _handleLogout,
       );
     }
-    return PetaniDashboardPage(
-      currentUser: _currentUser!,
-      onLogout: _handleLogout,
-    );
+    return ProfilPage(currentUser: _currentUser!, onLogout: _handleLogout);
   }
 
   @override
