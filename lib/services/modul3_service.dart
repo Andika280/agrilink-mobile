@@ -43,7 +43,7 @@ class Modul3Service {
       body: {
         'name': name,
         'email': email,
-        if (noHp != null) 'no_hp': noHp,
+        if (noHp != null) 'no_wa': noHp,
         if (alamat != null) 'alamat': alamat,
       },
       withAuth: true,
