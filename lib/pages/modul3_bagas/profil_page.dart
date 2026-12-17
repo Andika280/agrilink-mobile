@@ -66,7 +66,7 @@ class _ProfilPageState extends State<ProfilPage> {
             (data['name'] ?? widget.currentUser.name).toString();
         _emailController.text =
             (data['email'] ?? widget.currentUser.email).toString();
-        _noHpController.text = (data['no_hp'] ?? '').toString();
+        _noHpController.text = (data['no_wa'] ?? data['no_hp'] ?? widget.currentUser.noWa).toString();
         _alamatController.text = (data['alamat'] ?? '').toString();
         _role = (data['role'] ?? _role).toString();
         _isLoading = false;
