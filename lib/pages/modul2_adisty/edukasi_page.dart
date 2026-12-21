@@ -357,11 +357,12 @@ class _EdukasiPageState extends State<EdukasiPage> {
       floatingActionButton: _isAdmin
           ? FloatingActionButton.extended(
               onPressed: () => _openForm(),
+              backgroundColor: const Color(0xFF2E7D32),
+              foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text('Tambah Materi'),
             )
           : null,
     );
-  }
 }
- 
+}
