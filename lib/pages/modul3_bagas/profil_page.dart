@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
 import '../../services/modul3_service.dart';
+import '../modul2_adisty/petani_dashboard_page.dart';
 
 class ProfilPage extends StatefulWidget {
   final UserModel currentUser;
@@ -62,11 +63,13 @@ class _ProfilPageState extends State<ProfilPage> {
     if (res.success && res.data is Map<String, dynamic>) {
       final data = res.data as Map<String, dynamic>;
       setState(() {
-        _nameController.text =
-            (data['name'] ?? widget.currentUser.name).toString();
-        _emailController.text =
-            (data['email'] ?? widget.currentUser.email).toString();
-        _noHpController.text = (data['no_wa'] ?? data['no_hp'] ?? widget.currentUser.noWa).toString();
+        _nameController.text = (data['name'] ?? widget.currentUser.name)
+            .toString();
+        _emailController.text = (data['email'] ?? widget.currentUser.email)
+            .toString();
+        _noHpController.text =
+            (data['no_wa'] ?? data['no_hp'] ?? widget.currentUser.noWa)
+                .toString();
         _alamatController.text = (data['alamat'] ?? '').toString();
         _role = (data['role'] ?? _role).toString();
         _isLoading = false;
@@ -104,8 +107,9 @@ class _ProfilPageState extends State<ProfilPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(res.message),
-        backgroundColor:
-            res.success ? const Color(0xFF2E7D32) : Colors.red.shade700,
+        backgroundColor: res.success
+            ? const Color(0xFF2E7D32)
+            : Colors.red.shade700,
       ),
     );
   }
@@ -454,9 +458,33 @@ class _ProfilPageState extends State<ProfilPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    if (widget.currentUser.isPetani) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PetaniDashboardPage(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.storefront),
+                          label: const Text('Jual Panen / Produk Saya'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF2E7D32),
+                            side: const BorderSide(color: Color(0xFF2E7D32)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     SizedBox(
                       width: double.infinity,
-                      height: 46,
+                      height: 48,
                       child: OutlinedButton.icon(
                         onPressed: _showUbahPasswordDialog,
                         icon: const Icon(Icons.lock_outline_rounded),
@@ -473,7 +501,7 @@ class _ProfilPageState extends State<ProfilPage> {
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
-                      height: 46,
+                      height: 48,
                       child: ElevatedButton.icon(
                         onPressed: _konfirmasiLogout,
                         icon: const Icon(Icons.logout_rounded),

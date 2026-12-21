@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/product_model.dart';
@@ -89,7 +88,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
 
     int? selectedFarmerId =
         _farmers.isNotEmpty ? _farmers.first.id : widget.currentUser.id;
-    File? pickedImage;
+    XFile? pickedImage;
     bool isSaving = false;
 
     showModalBottomSheet(
@@ -217,14 +216,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                         );
                         if (picked != null) {
                           setModalState(() {
-                            pickedImage = File(picked.path);
+                            pickedImage = picked;
                           });
                         }
                       },
                       icon: const Icon(Icons.image_outlined),
                       label: Text(
                         pickedImage != null
-                            ? 'Foto dipilih: ${pickedImage!.path.split('/').last}'
+                            ? 'Foto dipilih: ${pickedImage!.name}'
                             : (product == null
                                 ? 'Pilih Foto Produk'
                                 : 'Ganti Foto (Opsional)'),
@@ -636,6 +635,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
                   p.fotoUrl,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,

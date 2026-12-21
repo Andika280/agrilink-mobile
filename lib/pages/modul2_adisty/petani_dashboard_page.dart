@@ -1,106 +1,178 @@
 import 'package:flutter/material.dart';
-import '../../models/user_model.dart';
+import '../../models/product_model.dart';
+import '../../services/petani_produk_service.dart';
+import 'jual_panen_form_page.dart';
 
-class PetaniDashboardPage extends StatelessWidget {
-  final UserModel currentUser;
-  final VoidCallback onLogout;
-
-  const PetaniDashboardPage({
-    super.key,
-    required this.currentUser,
-    required this.onLogout,
-  });
+class PetaniDashboardPage extends StatefulWidget {
+  const PetaniDashboardPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Header Banner BgProfil.jpg
-        ClipRRect(
-          borderRadius: const BorderRadius.only(
-            bottomLeft: Radius.circular(22),
-            bottomRight: Radius.circular(22),
+  State<PetaniDashboardPage> createState() => _PetaniDashboardPageState();
+}
+
+class _PetaniDashboardPageState extends State<PetaniDashboardPage> {
+  final PetaniProdukService _service = PetaniProdukService();
+  List<ProductModel> _items = [];
+  bool _isLoading = true;
+  String _emptyMessage = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final result = await _service.getMyProducts();
+    if (!mounted) return;
+    setState(() {
+      _items = result.items;
+      _emptyMessage = result.success ? 'Belum ada produk.' : result.message;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _openForm([ProductModel? product]) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.92,
+        child: JualPanenFormPage(product: product),
+      ),
+    );
+    if (saved == true) _load();
+  }
+
+  Future<void> _delete(ProductModel product) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Produk'),
+        content: Text('Yakin ingin menghapus "${product.namaProduk}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
           ),
-          child: Stack(
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final result = await _service.deleteProduct(product.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(result.message)));
+    if (result.success) _load();
+  }
+
+  Widget _stat(String label, int value, Color color) {
+    return Expanded(
+      child: Card(
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
             children: [
-              Positioned.fill(
-                child: Image.asset(
-                  'assets/images/BgProfil.jpg',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      Container(color: const Color(0xFF2E7D32)),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: color,
                 ),
               ),
-              Positioned.fill(
-                child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xCC1B5E20), Color(0xE62E7D32)],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundColor: Colors.white,
-                      child: Text(
-                        currentUser.name.isNotEmpty
-                            ? currentUser.name[0].toUpperCase()
-                            : 'P',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2E7D32),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            currentUser.name,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          Text(
-                            currentUser.email,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: onLogout,
-                      icon: const Icon(Icons.logout, color: Colors.white),
-                      tooltip: 'Logout',
-                    ),
-                  ],
-                ),
-              ),
+              Text(label, style: const TextStyle(fontSize: 12)),
             ],
           ),
         ),
-        const Expanded(
-          child: Center(
-            child: Text(
-              'Area Dashboard Petani & Profil Akun\n(Bagian Modul 2 Adisty & Modul 3 Bagas)',
-              textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final aktif = _items.where((p) => p.isTersedia).length;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Dashboard Petani'),
+        backgroundColor: const Color(0xFF1B5E20),
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(),
+        icon: const Icon(Icons.add),
+        label: const Text('Tambah Produk'),
+        backgroundColor: const Color(0xFF2E7D32),
+        foregroundColor: Colors.white,
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 80),
+                children: [
+                  Row(
+                    children: [
+                      _stat('Total Produk', _items.length,
+                          const Color(0xFF2E7D32)),
+                      _stat('Aktif', aktif, Colors.teal),
+                      _stat('Habis', _items.length - aktif, Colors.red),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (_items.isEmpty) Center(child: Text(_emptyMessage)),
+                  ..._items.map(
+                          (p) => Card(
+                            child: ListTile(
+                              leading: Image.network(
+                                p.fotoUrl,
+                                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                                width: 56,
+                                height: 56,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const Icon(Icons.eco),
+                              ),
+                              title: Text(p.namaProduk),
+                              subtitle: Text(
+                                  '${p.formattedHarga}/kg • Stok: ${p.stok} kg'),
+                              onTap: () => _openForm(p),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.edit,
+                                        color: Colors.blue),
+                                    onPressed: () => _openForm(p),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete,
+                                        color: Colors.red),
+                                    onPressed: () => _delete(p),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                ],
+              ),
             ),
-          ),
-        ),
-      ],
     );
   }
 }

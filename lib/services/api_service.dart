@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_config.dart';
 
@@ -217,7 +218,7 @@ class ApiService {
   Future<ApiResponse> postMultipart(
     String endpoint, {
     required Map<String, String> fields,
-    File? imageFile,
+    XFile? imageFile,
     String fileField = 'foto',
     bool withAuth = true,
   }) async {
@@ -228,9 +229,13 @@ class ApiService {
       request.headers.addAll(_buildHeaders(token, isJson: false));
       request.fields.addAll(fields);
 
-      if (imageFile != null && await imageFile.exists()) {
+      if (imageFile != null) {
         request.files.add(
-          await http.MultipartFile.fromPath(fileField, imageFile.path),
+          http.MultipartFile.fromBytes(
+            fileField,
+            await imageFile.readAsBytes(),
+            filename: imageFile.name.isNotEmpty ? imageFile.name : 'foto.jpg',
+          ),
         );
       }
 

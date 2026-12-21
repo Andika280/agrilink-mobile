@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import '../models/product_model.dart';
 import 'api_service.dart';
 
@@ -44,7 +44,7 @@ class ProductService {
     required String stok,
     required String deskripsi,
     int? userId,
-    File? fotoFile,
+    XFile? fotoFile,
   }) async {
     final fields = <String, String>{
       'nama_produk': namaProduk,
@@ -74,7 +74,7 @@ class ProductService {
     required String harga,
     required String stok,
     required String deskripsi,
-    File? fotoFile,
+    XFile? fotoFile,
   }) async {
     final fields = <String, String>{
       '_method': 'PUT',
