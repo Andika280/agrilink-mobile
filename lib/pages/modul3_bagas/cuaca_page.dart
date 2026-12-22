@@ -18,12 +18,14 @@ class _CuacaPageState extends State<CuacaPage> {
   String _kotaAktif = 'Bandung';
   bool _isLoading = true;
   String? _errorMessage;
+  int _requestId = 0;
 
   Map<String, dynamic>? _weather;
   List<dynamic> _prakiraan = [];
 
   final List<String> _kotaCepat = [
     'Bandung',
+    'Jakarta Pusat',
     'Bogor',
     'Batu',
     'Yogyakarta',
@@ -42,7 +44,34 @@ class _CuacaPageState extends State<CuacaPage> {
     super.dispose();
   }
 
+  num? _toNum(dynamic value) {
+    if (value is num) return value;
+    if (value is String) return num.tryParse(value.trim());
+    return null;
+  }
+
+  String _formatSuhu(dynamic value) {
+    final number = _toNum(value);
+    return number != null ? number.round().toString() : '-';
+  }
+
+  String _formatUpdateTime(dynamic raw) {
+    if (raw == null) return '-';
+    final parsed = DateTime.tryParse(raw.toString());
+    if (parsed == null) return '-';
+
+    final wib = parsed.toUtc().add(const Duration(hours: 7));
+    final d = wib.day.toString().padLeft(2, '0');
+    final m = wib.month.toString().padLeft(2, '0');
+    final y = wib.year.toString();
+    final hh = wib.hour.toString().padLeft(2, '0');
+    final mm = wib.minute.toString().padLeft(2, '0');
+    return '$d/$m/$y, $hh:$mm WIB';
+  }
+
   Future<void> _fetchAllWeather() async {
+    final reqId = ++_requestId;
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -53,20 +82,27 @@ class _CuacaPageState extends State<CuacaPage> {
       _service.getPrakiraan(_kotaAktif),
     ]);
 
-    if (!mounted) return;
+    if (!mounted || reqId != _requestId) return;
 
     final resCuaca = results[0];
     final resPrakiraan = results[1];
+    final cuacaData = resCuaca.data;
+    final prData = resPrakiraan.data;
 
-    if (resCuaca.success && resCuaca.data is Map<String, dynamic>) {
+    if (resCuaca.success && cuacaData is Map) {
+      final parsedPrakiraan =
+          (resPrakiraan.success &&
+                  prData is Map &&
+                  prData['prakiraan'] is List)
+              ? (prData['prakiraan'] as List)
+                  .whereType()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList()
+              : [];
+
       setState(() {
-        _weather = resCuaca.data as Map<String, dynamic>;
-        _prakiraan =
-            (resPrakiraan.success &&
-                resPrakiraan.data is Map<String, dynamic> &&
-                resPrakiraan.data['prakiraan'] is List)
-            ? resPrakiraan.data['prakiraan'] as List<dynamic>
-            : [];
+        _weather = Map<String, dynamic>.from(cuacaData);
+        _prakiraan = parsedPrakiraan;
         _isLoading = false;
       });
     } else {
@@ -92,17 +128,23 @@ class _CuacaPageState extends State<CuacaPage> {
 
   IconData _getWeatherIcon(String kondisi) {
     final text = kondisi.toLowerCase();
-    if (text.contains('hujan') && text.contains('petir')) {
+    if (text.contains('petir') || text.contains('badai')) {
       return Icons.thunderstorm_rounded;
     }
     if (text.contains('hujan')) return Icons.water_drop_rounded;
+    if (text.contains('kabut') ||
+        text.contains('kabur') ||
+        text.contains('asap')) {
+      return Icons.foggy;
+    }
     if (text.contains('berawan') && text.contains('cerah')) {
       return Icons.wb_cloudy_rounded;
     }
     if (text.contains('berawan') || text.contains('mendung')) {
       return Icons.cloud_rounded;
     }
-    return Icons.wb_sunny_rounded;
+    if (text.contains('cerah')) return Icons.wb_sunny_rounded;
+    return Icons.wb_cloudy_rounded;
   }
 
   IconData _mapBootstrapIcon(String? biClass) {
@@ -172,7 +214,7 @@ class _CuacaPageState extends State<CuacaPage> {
                         textInputAction: TextInputAction.search,
                         onSubmitted: (_) => _cariKota(),
                         decoration: InputDecoration(
-                          hintText: 'Cari kota (misal: Bandung, Batu)...',
+                          hintText: 'Cari kota (misal: Bandung, Jakarta Pusat)...',
                           hintStyle: TextStyle(
                             color: Colors.grey.shade500,
                             fontSize: 13.5,
@@ -254,28 +296,28 @@ class _CuacaPageState extends State<CuacaPage> {
                   child: CircularProgressIndicator(color: Color(0xFF2E7D32)),
                 )
               : _errorMessage != null || _weather == null
-              ? _buildErrorState()
-              : RefreshIndicator(
-                  color: const Color(0xFF2E7D32),
-                  onRefresh: _fetchAllWeather,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildCurrentWeatherCard(_weather!),
-                        const SizedBox(height: 18),
-                        _buildRekomendasiKomoditasSection(_weather!),
-                        if (_prakiraan.isNotEmpty) ...[
-                          const SizedBox(height: 18),
-                          _buildPrakiraanSection(_weather!, _prakiraan),
-                        ],
-                        const SizedBox(height: 16),
-                      ],
+                  ? _buildErrorState()
+                  : RefreshIndicator(
+                      color: const Color(0xFF2E7D32),
+                      onRefresh: _fetchAllWeather,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildCurrentWeatherCard(_weather!),
+                            const SizedBox(height: 18),
+                            _buildRekomendasiKomoditasSection(_weather!),
+                            if (_prakiraan.isNotEmpty) ...[
+                              const SizedBox(height: 18),
+                              _buildPrakiraanSection(_weather!, _prakiraan),
+                            ],
+                            const SizedBox(height: 16),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
         ),
       ],
     );
@@ -321,15 +363,15 @@ class _CuacaPageState extends State<CuacaPage> {
   Widget _buildCurrentWeatherCard(Map<String, dynamic> data) {
     final kota = (data['kota'] ?? _kotaAktif).toString();
     final kondisi = (data['kondisi'] ?? '-').toString();
-    final suhu = (data['suhu'] is num)
-        ? (data['suhu'] as num).round().toString()
-        : data['suhu'].toString();
+    final suhu = _formatSuhu(data['suhu']);
     final kelembaban = (data['kelembaban'] ?? '-').toString();
     final angin = (data['kecepatan_angin'] ?? '-').toString();
     final elevasi = data['elevasi_mdpl'];
-    final soilRaw = data['kelembaban_tanah'];
-    final persenTanah = (soilRaw is num) ? '${(soilRaw * 100).round()}%' : null;
+    final soilNum = _toNum(data['kelembaban_tanah']);
+    final persenTanah = soilNum != null ? '${(soilNum * 100).round()}%' : null;
     final rekom = (data['rekomendasi_tanam'] ?? '-').toString();
+    final sumber = (data['sumber'] ?? '').toString().trim();
+    final updateText = _formatUpdateTime(data['updated_at']);
 
     return Container(
       width: double.infinity,
@@ -408,6 +450,16 @@ class _CuacaPageState extends State<CuacaPage> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      sumber.isNotEmpty
+                          ? 'Update: $updateText | Sumber: $sumber'
+                          : 'Update: $updateText',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -418,7 +470,7 @@ class _CuacaPageState extends State<CuacaPage> {
             children: [
               Expanded(
                 child: _buildMetricTile(
-                  label: 'KELEMBABAN',
+                  label: 'KELEMBAPAN',
                   value: '$kelembaban%',
                   icon: Icons.water_drop_outlined,
                 ),
@@ -426,7 +478,7 @@ class _CuacaPageState extends State<CuacaPage> {
               Expanded(
                 child: _buildMetricTile(
                   label: 'ANGIN',
-                  value: '$angin km/h',
+                  value: '$angin km/jam',
                   icon: Icons.air_rounded,
                 ),
               ),
@@ -520,9 +572,13 @@ class _CuacaPageState extends State<CuacaPage> {
 
   Widget _buildRekomendasiKomoditasSection(Map<String, dynamic> data) {
     final kota = (data['kota'] ?? _kotaAktif).toString();
-    final List<dynamic> listKomoditas = (data['rekomendasi_komoditas'] is List)
-        ? data['rekomendasi_komoditas'] as List<dynamic>
-        : [];
+    final List<dynamic> listKomoditas =
+        (data['rekomendasi_komoditas'] is List)
+            ? (data['rekomendasi_komoditas'] as List)
+                .whereType()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
+            : [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,8 +606,7 @@ class _CuacaPageState extends State<CuacaPage> {
             ),
           )
         else
-          ...listKomoditas.map((rawItem) {
-            final item = rawItem as Map<String, dynamic>;
+          ...listKomoditas.map((item) {
             final nama = (item['nama'] ?? '-').toString();
             final status = (item['status'] ?? 'Cocok').toString();
             final deskripsi = (item['deskripsi'] ?? '').toString();
@@ -663,7 +718,7 @@ class _CuacaPageState extends State<CuacaPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Prakiraan Cuaca 5 Hari ($kota)',
+          'Prakiraan Cuaca ${prakiraan.length} Hari ($kota)',
           style: const TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.bold,
@@ -671,8 +726,7 @@ class _CuacaPageState extends State<CuacaPage> {
           ),
         ),
         const SizedBox(height: 10),
-        ...prakiraan.map((raw) {
-          final item = raw as Map<String, dynamic>;
+        ...prakiraan.map((item) {
           final hari = (item['hari'] ?? '-').toString();
           final kondisi = (item['kondisi'] ?? '-').toString();
           final suhuMin = (item['suhu_min'] ?? '-').toString();
@@ -715,7 +769,7 @@ class _CuacaPageState extends State<CuacaPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$kondisi • Kelembaban $kelembaban%',
+                        '$kondisi • Kelembapan $kelembaban%',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
